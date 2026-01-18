@@ -1,0 +1,157 @@
+### Регистрация пользователя 1
+POST http://localhost:8080/auth/signup
+Content-Type: application/json
+
+{
+  "login": "player1",
+  "password": "password123"
+}
+
+### Регистрация пользователя 2
+POST http://localhost:8080/auth/signup
+Content-Type: application/json
+
+{
+  "login": "player2",
+  "password": "password123"
+}
+
+### Авторизация пользователя 1
+POST http://localhost:8080/auth/signin
+Content-Type: application/json
+
+{
+  "login": "player1",
+  "password": "password123"
+}
+
+> {% 
+    client.global.set("player1_token", response.body.token);
+    client.global.set("player1_id", response.body.user_id);
+%}
+
+### Авторизация пользователя 2
+POST http://localhost:8080/auth/signin
+Content-Type: application/json
+
+{
+  "login": "player2",
+  "password": "password123"
+}
+
+> {% 
+    client.global.set("player2_token", response.body.token);
+    client.global.set("player2_id", response.body.user_id);
+%}
+
+### Создать игру против компьютера
+POST http://localhost:8080/game
+Authorization: Bearer {{player1_token}}
+Content-Type: application/json
+
+{
+  "type": "vs_computer"
+}
+
+> {%
+    client.global.set("vs_computer_game_id", response.body.id);
+%}
+
+### Создать игру против другого игрока
+POST http://localhost:8080/game
+Authorization: Bearer {{player1_token}}
+Content-Type: application/json
+
+{
+  "type": "vs_player"
+}
+
+> {%
+    client.global.set("vs_player_game_id", response.body.id);
+%}
+
+### Получить доступные игры для присоединения
+GET http://localhost:8080/games/available
+Authorization: Bearer {{player2_token}}
+
+### Присоединиться к игре (игрок 2 присоединяется к игре игрока 1)
+POST http://localhost:8080/game/{{vs_player_game_id}}/join
+Authorization: Bearer {{player2_token}}
+
+### Получить информацию об игре
+GET http://localhost:8080/game/{{vs_player_game_id}}
+Authorization: Bearer {{player1_token}}
+
+### Сделать ход в игре против компьютера (игрок 1)
+POST http://localhost:8080/game/{{vs_computer_game_id}}/move
+Authorization: Bearer {{player1_token}}
+Content-Type: application/json
+
+{
+  "row": 0,
+  "col": 0
+}
+
+### Сделать ход в многопользовательской игре (игрок 1 - крестики)
+POST http://localhost:8080/game/{{vs_player_game_id}}/move
+Authorization: Bearer {{player1_token}}
+Content-Type: application/json
+
+{
+  "row": 0,
+  "col": 0
+}
+
+### Сделать ход в многопользовательской игре (игрок 2 - нолики)
+POST http://localhost:8080/game/{{vs_player_game_id}}/move
+Authorization: Bearer {{player2_token}}
+Content-Type: application/json
+
+{
+  "row": 1,
+  "col": 1
+}
+
+### Получить список игр пользователя 1
+GET http://localhost:8080/game
+Authorization: Bearer {{player1_token}}
+
+### Получить список игр пользователя 2
+GET http://localhost:8080/game
+Authorization: Bearer {{player2_token}}
+
+### Получить информацию о пользователе 1
+GET http://localhost:8080/user/{{player1_id}}
+Authorization: Bearer {{player1_token}}
+
+### Получить информацию о пользователе 2
+GET http://localhost:8080/user/{{player2_id}}
+Authorization: Bearer {{player2_token}}
+
+### Старый метод создания игры (для обратной совместимости)
+POST http://localhost:8080/game
+Authorization: Bearer {{player1_token}}
+Content-Type: application/json
+
+{}
+
+> {%
+    client.global.set("legacy_game_id", response.body.game_id);
+%}
+
+### Старый метод хода (для обратной совместимости)
+POST http://localhost:8080/game/{{legacy_game_id}}
+Authorization: Bearer {{player1_token}}
+Content-Type: application/json
+
+{
+  "board": [
+    [1, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0]
+  ]
+}
+
+### Обновление токена (опционально)
+POST http://localhost:8080/auth/refresh
+Authorization: Bearer {{player1_token}}
